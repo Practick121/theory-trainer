@@ -1,5 +1,12 @@
-const CACHE='theory-trainer-v0.1.0-'+self.registration.scope;
-const FILES=['./','./index.html','./manifest.webmanifest','./src/style.css','./src/core.js','./src/app.js','./courses/catalog.js','./courses/algebra.json','./vendor/mathjax.js','./icons/icon-192.png','./icons/icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('theory-trainer-')&&k.endsWith(self.registration.scope)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return;const url=new URL(r.url);if(r.mode==='navigate'){e.respondWith(caches.open(CACHE).then(async c=>{try{const res=await fetch(r);if(res.ok)await c.put(r,res.clone());return res;}catch{return (await c.match(r))||(await c.match('./index.html'));}}));return;}e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(r);if(hit)return hit;const res=await fetch(r);if(res.ok&&url.origin===location.origin)c.put(r,res.clone());return res;}));});
+const CACHE='theory-trainer-v0.2.0-'+self.registration.scope;
+const FILES=['./index.html','./manifest.webmanifest','./src/style.css?v=0.2.0','./src/core.js?v=0.2.0','./src/graph.js?v=0.2.0','./src/app.js?v=0.2.0','./courses/catalog.js?v=0.2.0','./vendor/dagre.min.js','./vendor/mathjax.js','./icons/icon-192.png','./icons/icon-512.png'];
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})))));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('theory-trainer-')&&key.endsWith(self.registration.scope)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET'||!event.request.url.startsWith(self.registration.scope))return;
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(event.request.mode==='navigate'?'./index.html':event.request))||fetch(event.request)));
+});

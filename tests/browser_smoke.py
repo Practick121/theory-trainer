@@ -1,12 +1,12 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import json
+import json, os
 root=Path(__file__).resolve().parents[1]
 html=(root.parent/'theory-trainer-demo.html').read_text()
 # Navigation to local addresses is blocked in the execution sandbox. Inject a storage double.
 shim='<script>window.__testStore={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:k=>window.__testStore[k]??null,setItem:(k,v)=>window.__testStore[k]=v,removeItem:k=>delete window.__testStore[k]}});</script>'
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None),headless=True,args=['--no-sandbox'])
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None),headless=True,args=['--no-sandbox'])
  ctx=b.new_context(viewport={'width':1365,'height':900},accept_downloads=True)
  page=ctx.new_page(); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(html.replace('<head>','<head>'+shim,1));page.get_by_role('heading',name='Алгебра и геометрия').wait_for(timeout=10000)
